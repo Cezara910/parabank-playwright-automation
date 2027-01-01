@@ -9,6 +9,7 @@ type NegativeCase = {
     title: string,
     override: registrationPage.RegistrationOptions,
     errorMessage: string;
+    knownBug?: string;
 }
 const negativeCases: NegativeCase[] = [
     {
@@ -29,14 +30,16 @@ const negativeCases: NegativeCase[] = [
     {
         title: 'Registration with username with more than 20 characters fails with error message',
         override: { username: faker.string.uuid() },
-        errorMessage: 'Username should be 20 characters max.'
+        errorMessage: 'Username should be 20 characters max.',
+        knownBug: 'Parabank displays username already exists error for username with more than 20 characters that does not exist.'
     }
 
 
 ]
 
 test.describe('Registration tests', () => {
-
+    // Run tests in order, because parallel runs cause issue at user registration (Limitation discovered while testing Parabank)
+    test.describe.configure({ mode: 'default' })
     test('Register new user with valid data', async ({ page }) => {
         await page.goto('');
 
@@ -50,8 +53,14 @@ test.describe('Registration tests', () => {
             await loginPage.logIn(page, loginData.username, loginData.password);
         });
         await test.step('Check that user account total is displayed after login', async () => {
-            const totalAmountCell = page.getByRole('cell', { name: 'Total' });
-            await expect(totalAmountCell).toBeVisible()
+            const tableHeadings = await page.getByRole('table').locator('thead').locator('th').allTextContents();
+            const balanceHeadingIndex = tableHeadings.findIndex((tableHeading) => tableHeading.includes('Balance'));
+            if (balanceHeadingIndex !== -1) {
+                const totalAmountRow = page.getByRole('table').locator('tbody').locator('tr').last();
+                const totalAmountCell = totalAmountRow.locator('td').nth(balanceHeadingIndex);
+                await expect(totalAmountCell).toContainText(/\$\d/)
+            }
+            else throw new Error('Balance cell was not found!');
         });
     });
     test('Registration with existing username fails', async ({ page }) => {
@@ -75,6 +84,8 @@ test.describe('Registration tests', () => {
 
     for (const negativeCase of negativeCases) {
         test(negativeCase.title, async ({ page }) => {
+            test.fail(!!negativeCase.knownBug, negativeCase.knownBug)
+
             await page.goto('');
 
             await test.step(`Register with user ${JSON.stringify(negativeCase.override)}`, async () => {
