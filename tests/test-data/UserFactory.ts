@@ -21,7 +21,7 @@ export function createUser(overrides: Partial<User> = {}): User {
         city: overrides.city ?? faker.location.city(),
         state: overrides.state ?? faker.location.state(),
         zipCode: overrides.zipCode ?? faker.location.zipCode(),
-        phoneNumber: overrides.phoneNumber ?? faker.phone.number(),
+        phoneNumber: overrides.phoneNumber ?? faker.helpers.fromRegExp(/[0-9]{3}-[0-9]{3}-[0-9]{4}/),
         ssn: overrides.ssn ?? `${faker.string.numeric(3)}-${faker.string.numeric(2)}-${faker.string.numeric(4)}`,
         username: overrides.username ?? `user_${faker.string.uuid().slice(0,15)}`,
         password: overrides.password ?? faker.internet.password()
