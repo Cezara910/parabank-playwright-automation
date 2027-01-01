@@ -53,6 +53,7 @@ test.describe('Registration tests', () => {
             await loginPage.logIn(page, loginData.username, loginData.password);
         });
         await test.step('Check that user account total is displayed after login', async () => {
+            await expect(page.getByRole('table').getByRole('columnheader', { name: 'Balance' })).toBeVisible();
             const tableHeadings = await page.getByRole('table').locator('thead').locator('th').allTextContents();
             const balanceHeadingIndex = tableHeadings.findIndex((tableHeading) => tableHeading.includes('Balance'));
             if (balanceHeadingIndex !== -1) {
